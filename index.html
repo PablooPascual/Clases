@@ -354,5 +354,47 @@
 
         window.onload = () => { renderAll(); showSection('students'); };
     </script>
+    <script>
+(function () {
+    const box = document.createElement('div');
+    box.className = 'flex gap-2';
+    box.innerHTML = `
+        <button type="button" id="btn-export" class="flex-1 bg-slate-800 text-white py-4 rounded-2xl text-xs font-black">EXPORTAR DATOS</button>
+        <label class="flex-1 bg-white border border-slate-200 py-4 rounded-2xl text-xs font-black text-center cursor-pointer">
+            IMPORTAR DATOS
+            <input type="file" id="input-import" accept=".json,application/json" class="hidden">
+        </label>`;
+    document.getElementById('section-balance').appendChild(box);
+
+    document.getElementById('btn-export').onclick = () => {
+        const blob = new Blob([JSON.stringify({ students, classes }, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `profepro-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+
+    document.getElementById('input-import').onchange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+            const data = JSON.parse(await file.text());
+            if (!Array.isArray(data.students) || !Array.isArray(data.classes)) throw new Error();
+            if (confirm('Esto REEMPLAZA los datos de este dispositivo. ¿Continuar?')) {
+                students = data.students;
+                classes = data.classes;
+                saveData(); renderAll(); updateBalance();
+                alert('Datos importados');
+            }
+        } catch {
+            alert('El archivo no es una copia válida de ProfePRO');
+        }
+        e.target.value = '';
+    };
+})();
+</script>
 </body>
 </html>
